@@ -1,3 +1,6 @@
+import uuid
+from datetime import UTC, datetime
+
 from pydantic_ai.messages import (
     BinaryContent,
     ModelRequest,
@@ -7,11 +10,16 @@ from pydantic_ai.messages import (
     ToolReturnPart,
     UserPromptPart,
 )
+from pydantic_ai.ui.vercel_ai import VercelAIAdapter
 
 from app.core.config import Settings
-from app.db.models import TaskQuestion
+from app.db.models import TaskQuestion, User
 from app.services.agents.tutor_agent import create_tutor_agent
-from app.services.chat_service import repair_dangling_tool_calls, sanitize_messages_for_storage
+from app.services.chat_service import (
+    ChatService,
+    repair_dangling_tool_calls,
+    sanitize_messages_for_storage,
+)
 from app.services.grading_service import GradingService, normalize_objective_answer
 
 
@@ -100,3 +108,39 @@ def test_objective_grading_normalization() -> None:
     assert verdict == "correct"
     assert score == 1.0
     assert mistake_status == "none"
+
+
+async def test_enrich_user_message_preserves_vercel_trigger() -> None:
+    svc = ChatService(
+        _dummy_settings(),
+        None,  # ty: ignore[invalid-argument-type]
+        None,  # ty: ignore[invalid-argument-type]
+        None,  # ty: ignore[invalid-argument-type]
+    )
+    user = User(
+        id=uuid.uuid4(),
+        username="teacher",
+        display_name="教师",
+        role="teacher",
+        password_hash="h",
+        must_change_password=False,
+        is_active=True,
+        created_at=datetime.now(UTC),
+    )
+    raw, latest = await svc._enrich_last_user_message(
+        user,
+        {
+            "id": str(uuid.uuid4()),
+            "trigger": "submit-message",
+            "messages": [
+                {
+                    "id": "msg-1",
+                    "role": "user",
+                    "parts": [{"type": "text", "text": "你好"}],
+                }
+            ],
+        },
+    )
+    assert latest == "你好"
+    run_input = VercelAIAdapter.build_run_input(raw)
+    assert run_input.trigger == "submit-message"

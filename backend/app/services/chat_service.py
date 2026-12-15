@@ -349,7 +349,13 @@ class ChatService:
                     )
 
         last_msg["parts"] = parts
-        clean_payload = {"id": body.get("id"), "messages": msgs}
+        clean_payload: dict[str, Any] = {
+            "id": body.get("id"),
+            "messages": msgs,
+            "trigger": body.get("trigger") or "submit-message",
+        }
+        if body.get("messageId") is not None:
+            clean_payload["messageId"] = body["messageId"]
         latest_text = self.extract_latest_user_text(clean_payload)
         return json.dumps(clean_payload, ensure_ascii=False).encode("utf-8"), latest_text
 

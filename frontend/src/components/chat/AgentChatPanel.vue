@@ -2,7 +2,7 @@
 import { Chat } from '@ai-sdk/vue'
 import { DefaultChatTransport, type UIMessage } from 'ai'
 import { Send, Square, X } from 'lucide-vue-next'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { API_BASE_URL, getAuthToken } from '@/api/http'
 import OssUploader, { type UploadedItem } from '@/components/common/OssUploader.vue'
 import InlineQuizCard from './InlineQuizCard.vue'
@@ -64,7 +64,7 @@ function buildChat() {
   })
 }
 
-const chat = ref(buildChat())
+const chat = shallowRef(buildChat())
 const inputText = ref('')
 const attachments = ref<UploadedItem[]>([])
 const uploadError = ref('')

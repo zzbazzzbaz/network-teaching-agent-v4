@@ -22,6 +22,8 @@ const selectedLessonNo = ref(1)
 
 const conversations = ref<ConversationSummaryRead[]>([])
 const activeConv = ref<ConversationDetailRead | null>(null)
+const chatLoading = ref(false)
+const chatError = ref('')
 
 const chatRef = ref<InstanceType<typeof AgentChatPanel> | null>(null)
 const taskPanelRef = ref<InstanceType<typeof TaskEditorPanel> | null>(null)
@@ -44,27 +46,40 @@ async function refreshSchedule() {
 }
 
 async function initTeacherChat() {
-  const list = await listConversations('workbench')
-  conversations.value = list
-  if (list.length > 0) {
-    activeConv.value = await fetchConversation(list[0].id)
-  } else {
+  chatLoading.value = true
+  chatError.value = ''
+  try {
+    const list = await listConversations('workbench')
+    conversations.value = list
+    if (list.length > 0) {
+      activeConv.value = await fetchConversation(list[0].id)
+    } else {
+      activeConv.value = await createConversation({
+        agent_kind: 'teacher_copilot',
+        scene: 'workbench',
+        title: '教研助教对话',
+      })
+      conversations.value = await listConversations('workbench')
+    }
+  } catch (e) {
+    chatError.value = e instanceof Error ? e.message : '加载助教对话失败'
+  } finally {
+    chatLoading.value = false
+  }
+}
+
+async function startNewConversation() {
+  chatError.value = ''
+  try {
     activeConv.value = await createConversation({
       agent_kind: 'teacher_copilot',
       scene: 'workbench',
       title: '教研助教对话',
     })
     conversations.value = await listConversations('workbench')
+  } catch (e) {
+    chatError.value = e instanceof Error ? e.message : '新建会话失败'
   }
-}
-
-async function startNewConversation() {
-  activeConv.value = await createConversation({
-    agent_kind: 'teacher_copilot',
-    scene: 'workbench',
-    title: '教研助教对话',
-  })
-  conversations.value = await listConversations('workbench')
 }
 
 async function switchConversation(id: string) {
@@ -130,6 +145,15 @@ onMounted(async () => {
           ]"
           @turn-finished="handleTurnFinished"
         />
+      </div>
+      <div v-else class="copilot-fallback">
+        <span v-if="chatLoading">正在加载教研助教...</span>
+        <template v-else>
+          <span class="err-msg">{{ chatError || '未加载到会话' }}</span>
+          <button type="button" class="btn btn-sm btn-primary" @click="initTeacherChat">
+            重试加载
+          </button>
+        </template>
       </div>
     </section>
 
@@ -234,6 +258,22 @@ onMounted(async () => {
 .copilot-body {
   flex: 1;
   min-height: 0;
+}
+
+.copilot-fallback {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.err-msg {
+  color: var(--danger-text);
 }
 
 .right-workspace {
