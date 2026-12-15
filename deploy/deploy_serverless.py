@@ -21,6 +21,11 @@ FUNCTION_NAME = "cn-teaching-v4-api"
 TRIGGER_NAME = "defaultTrigger"
 SLS_PROJECT = "cn-teaching-v4-logs-bj"
 SLS_LOGSTORE = "cn-teaching-v4-api"
+VPC_ID = "vpc-2zedleuqmtnwt8vg2og0z"
+VSWITCH_ID = "vsw-2zehmsd78wr3bx9l0dr68"
+SECURITY_GROUP_ID = "sg-2ze82pzqtwb50oymefe0"
+DB_PUBLIC_HOST = "60.205.146.122"
+DB_PRIVATE_HOST = "172.24.133.227"
 PORT = 9000
 CPU = 1.0
 MEMORY_MB = 1024
@@ -45,10 +50,14 @@ def create_client() -> Client:
 
 def container_env() -> dict[str, str]:
     values = Settings().model_dump(mode="json")
-    return {
+    env = {
         key.upper(): value if isinstance(value, str) else json.dumps(value)
         for key, value in values.items()
     }
+    db_url = env.get("DATABASE_URL", "")
+    if f"@{DB_PUBLIC_HOST}:" in db_url:
+        env["DATABASE_URL"] = db_url.replace(f"@{DB_PUBLIC_HOST}:", f"@{DB_PRIVATE_HOST}:", 1)
+    return env
 
 
 def _is_not_found(err: TeaException, expected_code: str) -> bool:
@@ -76,6 +85,14 @@ def _log_config() -> fc_models.LogConfig:
     )
 
 
+def _vpc_config() -> fc_models.VPCConfig:
+    return fc_models.VPCConfig(
+        vpc_id=VPC_ID,
+        v_switch_ids=[VSWITCH_ID],
+        security_group_id=SECURITY_GROUP_ID,
+    )
+
+
 def create_function(client: Client, image: str, env: dict[str, str]) -> None:
     body = fc_models.CreateFunctionInput(
         function_name=FUNCTION_NAME,
@@ -89,6 +106,7 @@ def create_function(client: Client, image: str, env: dict[str, str]) -> None:
         internet_access=True,
         custom_container_config=fc_models.CustomContainerConfig(image=image, port=PORT),
         log_config=_log_config(),
+        vpc_config=_vpc_config(),
         environment_variables=env,
     )
     client.create_function(fc_models.CreateFunctionRequest(body=body))
@@ -104,6 +122,7 @@ def update_function(client: Client, image: str, env: dict[str, str]) -> None:
         internet_access=True,
         custom_container_config=fc_models.CustomContainerConfig(image=image, port=PORT),
         log_config=_log_config(),
+        vpc_config=_vpc_config(),
         environment_variables=env,
     )
     client.update_function(FUNCTION_NAME, fc_models.UpdateFunctionRequest(body=body))
@@ -222,9 +241,9 @@ if __name__ == "__main__":
 
 
 # 执行流程摘要：
-# 1. 复用 backend 的 Settings 读取并校验根 .env，提取需注入 FC 的环境变量
+# 1. 复用 backend 的 Settings 读取根 .env，并将 FC 的 DATABASE_URL 替换为 ECS 内网地址
 # 2. 检查 FC 函数 cn-teaching-v4-api 是否存在；若存在则记录当前镜像与环境变量作为基线
-# 3. 不存在则调用 CreateFunction 创建容器函数并绑定 SLS 日志；已存在则调用 UpdateFunction 更新
+# 3. 调用 CreateFunction/UpdateFunction 更新容器函数，并绑定 SLS 日志与同 VPC 内网配置
 # 4. 轮询 GetFunction 直至 Active 且更新 Successful，随后创建或更新触发器 defaultTrigger
 # 5. 通过触发器公网地址请求 /healthz 做健康检查并输出 FC_PUBLIC_URL
 # 6. 失败且存在上一版镜像时自动回滚并退出（不执行 alembic downgrade）
