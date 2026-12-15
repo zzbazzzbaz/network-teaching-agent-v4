@@ -1,0 +1,14 @@
+.env
+.env.local
+.env.*.local
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+coverage/
+.DS_Store
+docs/1.md
+docs/*.doc

@@ -1,0 +1,74 @@
+APP_OSS_PREFIX = "cn-teaching-v4"
+OSS_PRESIGN_EXPIRES_SECONDS = 900
+
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRE_MINUTES = 10080
+
+ROLE_TEACHER = "teacher"
+ROLE_STUDENT = "student"
+
+DEFAULT_TEACHER_USERNAME = "teacher"
+DEFAULT_TEACHER_DISPLAY_NAME = "任课教师"
+DEFAULT_TEACHER_INITIAL_PASSWORD_HASH = (
+    "$argon2id$v=19$m=65536,t=3,p=4$JwUBfq1EshpGsfxLIsPUXQ"
+    "$OsROO+Stb9QULLw21GqodrktM9q35bQCaUxAdI4R92o"
+)
+DEFAULT_STUDENT_PASSWORD = "ChangeMe123"
+
+VERCEL_AI_SDK_VERSION = 6
+AGENT_REQUEST_LIMIT = 25
+GRADER_CONCURRENCY = 4
+AUTO_TITLE_MAX_LEN = 36
+
+MAX_UPLOAD_IMAGE_BYTES = 10 * 1024 * 1024
+MAX_UPLOAD_DOC_BYTES = 20 * 1024 * 1024
+
+ALLOWED_DOC_EXTENSIONS = frozenset({".xlsx", ".docx"})
+ALLOWED_IMAGE_EXTENSIONS = frozenset({".jpg", ".jpeg", ".png", ".webp"})
+IMAGE_MIME_BY_EXT = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+}
+
+PURPOSE_SYLLABUS = "syllabus"
+PURPOSE_TIMETABLE = "timetable"
+PURPOSE_ANSWER_IMAGE = "answer_image"
+PURPOSE_CHAT_IMAGE = "chat_image"
+VALID_UPLOAD_PURPOSES = frozenset(
+    {PURPOSE_SYLLABUS, PURPOSE_TIMETABLE, PURPOSE_ANSWER_IMAGE, PURPOSE_CHAT_IMAGE}
+)
+
+TASK_KIND_PREVIEW = "preview"
+TASK_KIND_REVIEW = "review"
+TASK_STATUS_DRAFT = "draft"
+TASK_STATUS_PUBLISHED = "published"
+
+SUBMISSION_STATUS_PENDING_FIX = "pending_fix"
+SUBMISSION_STATUS_COMPLETED = "completed"
+
+QUESTION_TYPE_SINGLE_CHOICE = "single_choice"
+QUESTION_TYPE_TRUE_FALSE = "true_false"
+QUESTION_TYPE_SHORT_ANSWER = "short_answer"
+
+VERDICT_UNANSWERED = "unanswered"
+VERDICT_CORRECT = "correct"
+VERDICT_PARTIAL = "partial"
+VERDICT_WRONG = "wrong"
+
+MISTAKE_STATUS_NONE = "none"
+MISTAKE_STATUS_PENDING = "pending_fix"
+MISTAKE_STATUS_RESOLVED = "resolved"
+
+AGENT_TEACHER = "teacher_copilot"
+AGENT_TUTOR = "student_tutor"
+
+SCENE_WORKBENCH = "workbench"
+SCENE_MISTAKE_FIX = "mistake_fix"
+SCENE_TEXTBOOK_ASK = "textbook_ask"
+SCENE_FREE_CHAT = "free_chat"
+
+UNTITLED_CONVERSATION_TITLES = frozenset({"新对话", "教研助教对话", "New Chat", ""})
+REQUEST_ID_HEADER = "x-fc-request-id"
+HTTP_TIMEOUT_SECONDS = 30.0
